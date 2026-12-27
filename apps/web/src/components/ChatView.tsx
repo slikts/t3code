@@ -4263,7 +4263,19 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+        <div
+          className={cn(
+            "relative flex min-h-0 min-w-0 flex-1",
+            // A window over two portrait screens is wider than tall. The chat ends where they meet,
+            // as it does beside an open panel, and only the details sit past that.
+            !rightPanelOpen &&
+              !embedded &&
+              !poppedOut &&
+              (threadPanelInlineOpen
+                ? "landscape:pr-(--second-screen-rest-width)"
+                : "landscape:pr-(--second-screen-width)"),
+          )}
+        >
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4909,20 +4921,31 @@ export default function ChatView(props: ChatViewProps) {
         </div>
 
         {embedded ? null : (
-          <ChatTerminalDrawers
-            activeThreadKey={activeThreadKey}
-            activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}
-            composerHeight={composerReservedHeight}
-            launchContext={activeTerminalLaunchContext ?? null}
-            onTerminalOpenChange={setTerminalOpenStable}
-            toggleShortcutLabel={toggleTerminalShortcutLabel ?? undefined}
-            splitShortcutLabel={splitTerminalShortcutLabel ?? undefined}
-            splitVerticalShortcutLabel={splitTerminalVerticalShortcutLabel ?? undefined}
-            newShortcutLabel={newTerminalShortcutLabel ?? undefined}
-            closeShortcutLabel={closeTerminalShortcutLabel ?? undefined}
-            keybindings={keybindings}
-            onAddTerminalContext={addTerminalContextToDraftStable}
-          />
+          <div
+            className={cn(
+              "flex shrink-0 flex-col",
+              // Terminals stay on the chat's screen, also where the details widen this column.
+              !poppedOut &&
+                (!rightPanelOpen
+                  ? "landscape:pr-(--second-screen-width)"
+                  : threadPanelInlineOpen && "landscape:pr-(--second-screen-details-width)"),
+            )}
+          >
+            <ChatTerminalDrawers
+              activeThreadKey={activeThreadKey}
+              activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}
+              composerHeight={composerReservedHeight}
+              launchContext={activeTerminalLaunchContext ?? null}
+              onTerminalOpenChange={setTerminalOpenStable}
+              toggleShortcutLabel={toggleTerminalShortcutLabel ?? undefined}
+              splitShortcutLabel={splitTerminalShortcutLabel ?? undefined}
+              splitVerticalShortcutLabel={splitTerminalVerticalShortcutLabel ?? undefined}
+              newShortcutLabel={newTerminalShortcutLabel ?? undefined}
+              closeShortcutLabel={closeTerminalShortcutLabel ?? undefined}
+              keybindings={keybindings}
+              onAddTerminalContext={addTerminalContextToDraftStable}
+            />
+          </div>
         )}
         {activeThreadRef && !embedded ? (
           <RightPanelTerminalReconciler threadRef={activeThreadRef} />

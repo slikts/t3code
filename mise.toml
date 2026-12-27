@@ -1,0 +1,39 @@
+monorepo_root = true
+
+[monorepo]
+config_roots = ["apps/*", "packages/*"]
+
+# On the Windows disk, because T3 Desktop does not notice a new build in a WSL folder.
+[vars]
+client = '''{{ exec(command='wslpath "$(wslvar LOCALAPPDATA)"', cache_key='windows-local-app-data') }}/slikts/t3code'''
+
+[deps.pnpm]
+auto = true
+sources = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
+outputs = ["node_modules/.modules.yaml"]
+run = "pnpm install"
+
+# Every checkout copies to the same folder, so this always runs, even if this checkout's `dist` is up to date.
+[tasks.build]
+description = "The web client, in the folder that T3 Desktop loads"
+depends = ["dist"]
+# T3 may be using the old files, so the new ones appear together at the end, and only then the old ones go.
+run = "rsync --recursive --checksum --mkpath --delay-updates --delete-after apps/web/dist/ '{{ vars.client }}/'"
+
+[tasks.dist]
+description = "The web client"
+sources = ["**", "!.git/**", "!.jj/**", "!**/node_modules/**", "!**/dist/**"]
+outputs = ["apps/web/dist/index.html"]
+run = "pnpm --dir apps/web run build"
+
+[tasks.dist.env]
+# T3 takes the version from a tag on the current commit, but ours comes after the tag.
+APP_VERSION = "{{ exec(command='git describe --tags --abbrev=0') | trim_start_matches(pat='v') }}"
+# Source maps are almost half of the size.
+T3CODE_WEB_SOURCEMAP = "0"
+
+# T3 has checked its own release, so this only checks our changes. The build runs separately after it.
+[tasks.check]
+description = "The tests of our changes, in Chromium"
+sources = ["**", "!.git/**", "!.jj/**", "!**/node_modules/**", "!**/dist/**"]
+run = "pnpm --dir apps/web exec vp test run --project browser .fork."
