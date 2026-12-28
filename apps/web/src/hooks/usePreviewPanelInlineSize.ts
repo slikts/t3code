@@ -23,6 +23,8 @@ export function usePreviewPanelInlineSize(
     readonly widthStorageKey?: string | undefined;
     readonly defaultWidth?: number | undefined;
     readonly container?: HTMLElement | null | undefined;
+    /** The only width for this window width: a saved one is ignored, and dragging does nothing. */
+    readonly fixedWidth?: ((windowWidth: number) => number) | undefined;
   } = {},
 ): PreviewPanelInlineSize {
   const enabled = options.enabled ?? true;
@@ -30,11 +32,17 @@ export function usePreviewPanelInlineSize(
   const [maxWidth, setMaxWidth] = useState(() =>
     getPreviewPanelMaxWidth(typeof window === "undefined" ? 1280 : window.innerWidth),
   );
+  const [windowWidth, setWindowWidth] = useState(() =>
+    typeof window === "undefined" ? 1280 : window.innerWidth,
+  );
+  const fixedWidth =
+    options.fixedWidth &&
+    Math.max(PREVIEW_PANEL_MIN_WIDTH, Math.min(maxWidth, options.fixedWidth(windowWidth)));
   const { width, handlers } = useResizableWidth({
     storageKey: options.widthStorageKey ?? PREVIEW_PANEL_WIDTH_STORAGE_KEY,
     defaultWidth: options.defaultWidth ?? PREVIEW_PANEL_DEFAULT_WIDTH,
-    minWidth: PREVIEW_PANEL_MIN_WIDTH,
-    maxWidth,
+    minWidth: fixedWidth ?? PREVIEW_PANEL_MIN_WIDTH,
+    maxWidth: fixedWidth ?? maxWidth,
     edge: "left",
   });
   const observeRow = (host: HTMLElement) => {
@@ -46,6 +54,7 @@ export function usePreviewPanelInlineSize(
     let rowWidth: number | undefined;
     const updateMaxWidth = () => {
       setMaxWidth(getPreviewPanelMaxWidth(view.innerWidth, rowWidth));
+      setWindowWidth(view.innerWidth);
     };
     let frame = 0;
     const onResize = () => {

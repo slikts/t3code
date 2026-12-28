@@ -2,8 +2,10 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { previewRuntimeTabId } from "../../browser/previewRuntimeTabId";
 import { usePreviewPanelInlineSize } from "../../hooks/usePreviewPanelInlineSize";
 import { useThreadPreviewState } from "../../previewStateStore";
+import { selectThreadPanelOpen, useRightPanelStore } from "../../rightPanelStore";
 import { RightPanelSheet } from "../RightPanelSheet";
 import { RightPanelTabs, type RightPanelTabsProps } from "../RightPanelTabs";
+import { THREAD_DETAILS_CARD_GAP } from "./threadDetailsCardLayout";
 
 type ChatRightPanelProps = Omit<
   RightPanelTabsProps,
@@ -41,9 +43,17 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
     layoutControls,
     ...tabs
   } = props;
+  const detailsOpen = useRightPanelStore((state) =>
+    selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "inline"),
+  );
   const inlineSize = usePreviewPanelInlineSize({
     container: workspaceLayoutElement,
     widthStorageKey,
+    // The window spans two screens. The panel starts where they meet, and the details, a card at the
+    // end of the chat, fit between that and the panel.
+    fixedWidth: (windowWidth) =>
+      Math.floor(windowWidth / 2) -
+      (detailsOpen ? detailsCardWidth() + 2 * THREAD_DETAILS_CARD_GAP : 0),
   });
   const previewState = useThreadPreviewState(threadRef);
   const resolvePreviewRuntimeTabId = (tabId: string) =>
@@ -77,5 +87,14 @@ export function ChatRightPanel(props: ChatRightPanelProps) {
         previewRuntimeTabId={resolvePreviewRuntimeTabId}
       />
     </RightPanelSheet>
+  );
+}
+
+// `--thread-details-panel-width` is in rem, so it follows the interface font size.
+function detailsCardWidth() {
+  const root = getComputedStyle(document.documentElement);
+  return (
+    Number.parseFloat(root.getPropertyValue("--thread-details-panel-width")) *
+    Number.parseFloat(root.fontSize)
   );
 }
